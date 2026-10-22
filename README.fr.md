@@ -9,12 +9,13 @@ Reverse proxy Traefik v3.6 pour un homelab Raspberry Pi 5. Il route les services
 ## Vue d'ensemble
 
 - Entrypoint `web` sur le port `8000` (HTTP seul ; le TLS est terminé par Cloudflare quand le trafic passe par le tunnel).
+- Entrypoint `internal` sur le port `80`, publié uniquement sur l'IP Tailscale de l'hôte (`TAILSCALE_IP` dans `.env`), pour les noms privés `*.caesura.internal` (résolus par le projet [dns](https://github.com/Alithiel31/dns-homelab) via le split DNS de Tailscale).
 - Provider Docker avec `exposedbydefault=false` : un conteneur n'est routé que s'il porte `traefik.enable=true` et ses propres labels de routeur.
 - Les conteneurs routés doivent rejoindre le réseau externe `traefik-net`.
 - `forwardedHeaders.trustedIPs` est limité à l'IP de la passerelle du tunnel pour éviter l'usurpation d'IP client.
-- Deux modes d'accès partagent le même entrypoint :
+- Deux modes d'accès :
   - Services **publics** : `Internet → Cloudflare → cloudflared → Traefik :8000` (voir [Cloudflare Tunnel](docs/cloudflare-tunnel.fr.md)).
-  - Services **internes uniquement** : accessibles via le VPN privé (Tailscale) sur le port `8000`, avec un nom d'hôte résolu par le fichier `hosts` du poste client (voir [Ajouter un service](docs/adding-a-service.fr.md)).
+  - Services **internes uniquement** : accessibles via le VPN privé (Tailscale) sur le port `80`, avec un nom `*.caesura.internal` résolu par le DNS interne — plus de fichier `hosts` à maintenir (voir [Ajouter un service](docs/adding-a-service.fr.md)).
 
 ## Architecture du homelab
 
@@ -26,7 +27,7 @@ flowchart LR
     internet(["Internet"])
     cf["Cloudflare Tunnel<br/>(optional, public services)"]
     subgraph pi ["Raspberry Pi 5 — Docker"]
-        traefik["Traefik :8000"]
+        traefik["Traefik :80 / :8000"]
         subgraph ci ["ci-net"]
             gitea["Gitea"]
             wps["Woodpecker Server"]
@@ -61,7 +62,7 @@ flowchart LR
 - Routage par labels : ajouter un service revient à ajouter des labels dans son propre compose, sans configuration centrale du proxy à modifier.
 - Exposition à la demande (`exposedbydefault=false`) : un conteneur n'est jamais joignable par accident.
 - Le TLS est terminé chez Cloudflare : aucun certificat à émettre ni à renouveler sur le Pi.
-- Un seul entrypoint sert à la fois les services publics (via le tunnel) et les services accessibles uniquement par VPN.
+- Deux entrypoints : `web` (`:8000`) pour les services publics qui arrivent par le tunnel, `internal` (`:80`, IP Tailscale uniquement) pour les services accessibles par VPN seulement.
 
 ## Prérequis
 
@@ -72,6 +73,7 @@ flowchart LR
 
 ```bash
 docker network create traefik-net   # une seule fois
+cp .env.example .env                # renseigner TAILSCALE_IP (tailscale ip -4)
 docker compose up -d
 ```
 
@@ -79,6 +81,7 @@ docker compose up -d
 
 - Le socket Docker est monté en lecture seule (`:ro`). Cela limite les écritures mais expose quand même les métadonnées des conteneurs ; un socket proxy serait plus strict.
 - Le port `8000` est publié sur **toutes** les interfaces de l'hôte (`8000:8000`). Restreindre l'accès avec le pare-feu de l'hôte (ex. `ufw` : interface VPN et réseaux Docker locaux uniquement).
+- Le port `80` (entrypoint `internal`) n'est publié que sur l'IP Tailscale, jamais sur `0.0.0.0`.
 - Adapter `trustedIPs` à l'adresse de ton tunnel/passerelle.
 
 ## Documentation

@@ -25,7 +25,7 @@ networks:
 Notes:
 
 - The router name (`whoami`) must be unique across all your containers.
-- `entrypoints=web` is the only entrypoint (port `8000`). TLS is handled by Cloudflare, so don't add a `tls` option here.
+- `entrypoints=web` (port `8000`) is the entrypoint for public services. TLS is handled by Cloudflare, so don't add a `tls` option here. VPN-only services use the `internal` entrypoint instead (see below).
 - `loadbalancer.server.port` is the port the application listens on *inside* the container. It is required if the image exposes several ports or none.
 - Add a public hostname for the same domain in the Cloudflare Tunnel (see [cloudflare-tunnel.md](cloudflare-tunnel.md)).
 
@@ -33,13 +33,17 @@ Notes:
 
 For a service that must stay private (reached over the VPN only), use the same labels but skip the Cloudflare Tunnel step:
 
-1. Pick an internal hostname, e.g. `myservice.homelab.internal`, and use it in the `Host(...)` rule.
-2. On each client machine, add it to the `hosts` file, pointing to the homelab's VPN address:
+1. Pick a hostname under `caesura.internal`, e.g. `myservice.caesura.internal`, and use it in the `Host(...)` rule with `entrypoints=internal` (port `80`, Tailscale IP only):
 
-   ```text
-   <vpn-address-of-the-homelab>  myservice.homelab.internal
+   ```yaml
+   labels:
+     - "traefik.enable=true"
+     - "traefik.http.routers.myservice.entrypoints=internal"
+     - "traefik.http.routers.myservice.rule=Host(`myservice.caesura.internal`)"
+     - "traefik.http.services.myservice.loadbalancer.server.port=8080"
    ```
 
-3. Browse to `http://myservice.homelab.internal:8000/`.
+2. Nothing to configure on the clients: the internal DNS answers every `*.caesura.internal` name and Tailscale split DNS distributes it to all devices.
+3. Browse to `http://myservice.caesura.internal/` (no port).
 
 If the container must reach services on the host (database, Traefik itself…) from a custom Docker network, the host firewall needs a rule for that network's subnet.

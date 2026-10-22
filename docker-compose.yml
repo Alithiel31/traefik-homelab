@@ -10,9 +10,12 @@ services:
       - "--providers.docker.exposedbydefault=false"
       - "--providers.docker.network=traefik-net"
       - "--entrypoints.web.address=:8000"
+      - "--entrypoints.internal.address=:80"
       - "--entrypoints.web.forwardedHeaders.trustedIPs=192.168.64.1/32"
     ports:
       - "8000:8000"
+      # Noms internes (*.caesura.internal) : port 80 sur l'IP Tailscale uniquement
+      - "${TAILSCALE_IP:?TAILSCALE_IP manquant dans .env}:80:80"
     networks:
       - traefik-net
     volumes:
