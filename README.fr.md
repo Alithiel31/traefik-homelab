@@ -9,13 +9,13 @@ Reverse proxy Traefik v3.6 pour un homelab Raspberry Pi 5. Il route les services
 ## Vue d'ensemble
 
 - Entrypoint `web` sur le port `8000` (HTTP seul ; le TLS est terminé par Cloudflare quand le trafic passe par le tunnel).
-- Entrypoint `internal` sur le port `80`, publié uniquement sur l'IP Tailscale de l'hôte (`TAILSCALE_IP` dans `.env`), pour les noms privés `*.caesura.internal` (résolus par le projet [dns](https://github.com/Alithiel31/dns-homelab) via le split DNS de Tailscale).
+- Entrypoint `internal` sur le port `80`, publié uniquement sur l'IP Tailscale de l'hôte (`TAILSCALE_IP` dans `.env`), pour les noms privés `*.homelab.internal` (résolus par le projet [dns](https://github.com/Alithiel31/dns-homelab) via le split DNS de Tailscale).
 - Provider Docker avec `exposedbydefault=false` : un conteneur n'est routé que s'il porte `traefik.enable=true` et ses propres labels de routeur.
 - Les conteneurs routés doivent rejoindre le réseau externe `traefik-net`.
 - `forwardedHeaders.trustedIPs` est limité à l'IP de la passerelle du tunnel pour éviter l'usurpation d'IP client.
 - Deux modes d'accès :
   - Services **publics** : `Internet → Cloudflare → cloudflared → Traefik :8000` (voir [Cloudflare Tunnel](docs/cloudflare-tunnel.fr.md)).
-  - Services **internes uniquement** : accessibles via le VPN privé (Tailscale) sur le port `80`, avec un nom `*.caesura.internal` résolu par le DNS interne — plus de fichier `hosts` à maintenir (voir [Ajouter un service](docs/adding-a-service.fr.md)).
+  - Services **internes uniquement** : accessibles via le VPN privé (Tailscale) sur le port `80`, avec un nom `*.homelab.internal` résolu par le DNS interne — plus de fichier `hosts` à maintenir (voir [Ajouter un service](docs/adding-a-service.fr.md)).
 
 ## Architecture du homelab
 

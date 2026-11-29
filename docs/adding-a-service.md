@@ -33,17 +33,17 @@ Notes:
 
 For a service that must stay private (reached over the VPN only), use the same labels but skip the Cloudflare Tunnel step:
 
-1. Pick a hostname under `caesura.internal`, e.g. `myservice.caesura.internal`, and use it in the `Host(...)` rule with `entrypoints=internal` (port `80`, Tailscale IP only):
+1. Pick a hostname under `homelab.internal`, e.g. `myservice.homelab.internal`, and use it in the `Host(...)` rule with `entrypoints=internal` (port `80`, Tailscale IP only):
 
    ```yaml
    labels:
      - "traefik.enable=true"
      - "traefik.http.routers.myservice.entrypoints=internal"
-     - "traefik.http.routers.myservice.rule=Host(`myservice.caesura.internal`)"
+     - "traefik.http.routers.myservice.rule=Host(`myservice.homelab.internal`)"
      - "traefik.http.services.myservice.loadbalancer.server.port=8080"
    ```
 
-2. Nothing to configure on the clients: the internal DNS answers every `*.caesura.internal` name and Tailscale split DNS distributes it to all devices.
-3. Browse to `http://myservice.caesura.internal/` (no port).
+2. Nothing to configure on the clients: the internal DNS answers every `*.homelab.internal` name and Tailscale split DNS distributes it to all devices.
+3. Browse to `http://myservice.homelab.internal/` (no port).
 
 If the container must reach services on the host (database, Traefik itself…) from a custom Docker network, the host firewall needs a rule for that network's subnet.
